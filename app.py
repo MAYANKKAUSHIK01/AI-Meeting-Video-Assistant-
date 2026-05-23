@@ -1487,6 +1487,9 @@ if st.session_state.result:
         send = st.button("Send", use_container_width=True)
 
     if send and user_q.strip():
+        if r.get("rag_chain") is None:
+            with st.spinner("Initializing RAG chain..."):
+                r["rag_chain"] = build_rag_chain(r["transcript"])
         with st.spinner("Processing…"):
             answer = ask_question(r["rag_chain"], user_q.strip())
         st.session_state.chat_history += [

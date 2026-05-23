@@ -55,8 +55,7 @@ def build_vector_store(transcript: str) -> Chroma:
     """
     Chunk the transcript, embed each chunk, and persist to ChromaDB.
 
-    A fresh collection is written on every call (old data is replaced by
-    Chroma's upsert behaviour when the same collection name is reused).
+    A fresh collection is written on every call.
 
     Args:
         transcript: Full plain-text meeting transcript.
@@ -76,6 +75,17 @@ def build_vector_store(transcript: str) -> Chroma:
         Document(page_content=chunk, metadata={"chunk_index": i})
         for i, chunk in enumerate(texts)
     ]
+
+    try:
+        old_vs = Chroma(
+            collection_name=CHROMA_COLLECTION,
+            embedding_function=_get_embeddings(),
+            persist_directory=VECTOR_DB_DIR,
+        )
+        old_vs.delete_collection()
+        logger.info("Deleted existing collection to ensure fresh build.")
+    except Exception as e:
+        logger.warning("Could not delete existing collection: %s", e)
 
     vector_store = Chroma.from_documents(
         documents=docs,
